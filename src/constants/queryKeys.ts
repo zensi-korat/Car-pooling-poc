@@ -7,6 +7,7 @@ export const QUERY_KEYS = {
     rides: (params: unknown) => ['admin', 'rides', params],
     vehicles: (params: unknown) => ['admin', 'vehicles', params],
     auditLogs: (params: unknown) => ['admin', 'audit-logs', params],
+    rideBookings: (rideId: string) => ['admin', 'rides', rideId, 'bookings'],
   },
   driver: {
     rides: ['driver', 'rides'],

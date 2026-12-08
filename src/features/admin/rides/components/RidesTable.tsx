@@ -4,8 +4,9 @@ import { ListTable, TwoLines } from '@/components/page'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { formatDateTime, formatFare } from '@/lib/format'
 import type { AdminRide } from '../api/ridesSchema'
+import { RideBookingsSheet } from './RideBookingsSheet'
 
-const HEADINGS = ['Route', 'Driver', 'Departure', 'Seats', 'Fare', 'Vehicle', 'Status']
+const HEADINGS = ['Route', 'Driver', 'Departure', 'Seats', 'Bookings', 'Fare', 'Vehicle', 'Status']
 
 type RidesTableProps = Readonly<{
   rides: AdminRide[] | undefined
@@ -38,6 +39,9 @@ function RideRow({ ride }: Readonly<{ ride: AdminRide }>) {
       <TableCell className="px-4 text-muted-foreground">{formatDateTime(ride.departureTime)}</TableCell>
       <TableCell className="px-4 text-muted-foreground">
         {ride.seatsAvailable} of {ride.totalSeats} left
+      </TableCell>
+      <TableCell className="px-4">
+        <RideBookingsSheet ride={ride} />
       </TableCell>
       <TableCell className="px-4 font-medium">{formatFare(ride.estimatedCost)}</TableCell>
       <TableCell className="px-4">

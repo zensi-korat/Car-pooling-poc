@@ -86,43 +86,19 @@ No `lib/` folder per module: a module's helpers go in its one `<module>.ts` file
   items are flagged per role.
 - Inside a module, use relative imports (`../api/…`). Between folders, use the `@/` alias.
 
-## Zod
+## Area rules and skills (in `.claude/`)
 
-- Every API **response** is described with Zod in `api/<module>Schema.ts`. Types come from
-  `z.infer<typeof xSchema>`; never write the same shape twice by hand.
-- Pass the schema to `api()`: `api('/api/…', { params, signal, schema: xSchema })`. It checks the response;
-  a wrong shape becomes an `ApiError` ('InvalidResponseError') with a friendly message, plus the details in the console.
-- Paginated lists: `pageSchema(itemSchema)` from `@/services/api`, built once at module level.
-- Admin variants extend the base: `adminRideSchema = rideSchema.extend({ driver: … })`.
-- Enums: `z.enum([...])`. Use `xSchema.options` for dropdown lists and URL readers (no second hand-written list).
-- Swagger mapping: `enum` → `z.enum`; `format: date(-time)` → `z.string()`; nullable → `.nullable()`;
-  free-form object → `z.record(z.string(), z.unknown())`; fields only described in text → add them after
-  checking real data. Always check a **real response**, not Swagger's example.
-- Zod drops fields the schema doesn't list, so add a field to the schema before using it.
-- Form rules are Zod schemas too, in the module's `api/<module>Schema.ts` (e.g. `loginSchema`, `rejectFormSchema`).
-- Request params and bodies we build ourselves stay plain TS types (nothing to check at runtime).
+These load automatically when Claude works on matching files, so each rule is written once, there:
 
-## Forms (TanStack Form)
+| Area | Rule file |
+| --- | --- |
+| Schemas and request functions (`features/**/api/`, `services/api/`): Zod, `api()`, comment line per endpoint | `.claude/rules/api.md` |
+| Query and mutation hooks, `QUERY_KEYS` | `.claude/rules/hooks.md` |
+| Forms (TanStack Form) | `.claude/rules/forms.md` |
+| Tests (`__tests__/`) | `.claude/rules/tests.md` |
 
-- **Every form uses TanStack Form** (reference: `driver/rides/components/RideForm.tsx`, `auth/components/LoginForm.tsx`).
-  No `useState` for field values, no hand-made `submitted` flag.
-- `useForm({ defaultValues, validationLogic: revalidateLogic(), validators: { onDynamic: xSchema }, onSubmit })`:
-  errors show after the first submit, then update as the user fixes them.
-- Each field: `<form.Field name="…">` → `LabeledField` (label, hint, first error) → the shadcn control with
-  `id={field.name}`, `value`, `onChange → field.handleChange`, `onBlur={field.handleBlur}`, `aria-invalid={!field.state.meta.isValid}`.
-  Passwords use `PasswordInput`.
-- Validators only check: clean values (trim) in the schema and send `xSchema.parse(value)` from `onSubmit`.
-- Read form state outside a field with `<form.Subscribe selector={…}>`; refill a form with `form.reset(values)`.
-- `<form noValidate onSubmit={(e) => { e.preventDefault(); void form.handleSubmit() }}>`.
-
-## Data fetching (TanStack Query)
-
-- Query keys live only in `@/constants/queryKeys` (`QUERY_KEYS.admin.users(params)`). Role first, so
-  `invalidateQueries({ queryKey: QUERY_KEYS.admin.all })` refreshes them all. Never write a key array in a hook.
-- Lists use `placeholderData: keepPreviousData`, and `isPlaceholderData` shows the skeleton.
-- Mutations live in their own hook (`useReviewVehicle`) and invalidate the affected keys in `onSettled`.
-  A mutation that only calls one function (login, signup) is written inline: `useMutation({ mutationFn: … })`.
-  Close dialogs or forms with the per-call `onSuccess`.
+Skills: `/integrate-endpoint` (add or change an endpoint end to end), `/review-endpoint` (check a diff or module
+against these rules), `/gen-tests` (write Vitest tests in this project's style).
 
 ## Client state (Zustand)
 
