@@ -1,14 +1,18 @@
 import { z } from 'zod'
 import { rideSchema, type Ride } from '@/features/shared/rides/api/rideSchema'
-import { api } from '@/services/api'
+import { api, fetchAllPages, pageSchema } from '@/services/api'
 import { rideBookingSchema, type RideBody, type RideBooking } from './ridesSchema'
 
-const ridesSchema = z.array(rideSchema)
+const ridesPageSchema = pageSchema(rideSchema)
 const rideBookingsSchema = z.array(rideBookingSchema)
 
-// GET /api/rides/mine → every ride the driver posted, any status (a plain array, not paginated). 403 not a driver.
+// GET /api/rides/mine?page=1&pageSize=50 → one page of the driver's rides, any status, newest first.
+// 400 invalid page/pageSize (max 50), 403 not a driver.
+// The tabs and their counts need every ride and the server can't filter by status, so we fetch all pages.
 export function listMyRides(signal?: AbortSignal): Promise<Ride[]> {
-  return api('/api/rides/mine', { signal, schema: ridesSchema })
+  return fetchAllPages((page) =>
+    api('/api/rides/mine', { params: { page, pageSize: 50 }, signal, schema: ridesPageSchema }),
+  )
 }
 
 // PATCH /api/rides/{id}/cancel → the cancelled ride. Its confirmed bookings are cancelled too.

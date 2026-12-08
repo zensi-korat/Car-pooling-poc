@@ -18,3 +18,15 @@ export type Page<T> = {
   page: number
   pageSize: number
 }
+
+// For screens that need the whole list (tabs with counts, find-by-id): asks for page 1, 2, 3… until it has
+// `total` rows. An empty page also stops it, so a row deleted mid-way can't make it loop forever.
+//   fetchAllPages((page) => api('/api/rides/mine', { params: { page, pageSize: 50 }, schema }))
+export async function fetchAllPages<T>(fetchPage: (page: number) => Promise<Page<T>>): Promise<T[]> {
+  const rows: T[] = []
+  for (let page = 1; ; page++) {
+    const data = await fetchPage(page)
+    rows.push(...data.items)
+    if (data.items.length === 0 || rows.length >= data.total) return rows
+  }
+}

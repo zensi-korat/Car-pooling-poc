@@ -12,6 +12,7 @@ import { ROUTES } from '@/constants/routes'
 import type { Ride } from '@/features/shared/rides/api/rideSchema'
 import { formatDateTime, formatFare } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import type { SearchRide } from '../api/ridesSchema'
 import { useBookSeat } from '../hooks/useBookSeat'
 
 // Before the first search.
@@ -32,7 +33,7 @@ export function StartSearch() {
 }
 
 type SearchResultsProps = Readonly<{
-  rides: Ride[] | undefined // undefined = still searching
+  rides: SearchRide[] | undefined // undefined = still searching
   selectedId: string | null
   onSelect: (id: string) => void
 }>
@@ -56,9 +57,7 @@ export function SearchResults({ rides, selectedId, onSelect }: SearchResultsProp
             <SearchX />
           </EmptyMedia>
           <EmptyTitle>No rides found</EmptyTitle>
-          <EmptyDescription>
-            Try other dates, or a place nearby: rides within 10 km of both places count.
-          </EmptyDescription>
+          <EmptyDescription>Try other dates, fewer free seats, or a bigger place nearby.</EmptyDescription>
         </EmptyHeader>
       </Empty>
     )
@@ -67,7 +66,7 @@ export function SearchResults({ rides, selectedId, onSelect }: SearchResultsProp
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground">
-        {rides.length} {rides.length === 1 ? 'ride' : 'rides'} found, soonest first.
+        {rides.length} {rides.length === 1 ? 'ride' : 'rides'} found, nearest first.
       </p>
       <div className="grid gap-4">
         {rides.map((ride) => (
@@ -78,7 +77,7 @@ export function SearchResults({ rides, selectedId, onSelect }: SearchResultsProp
   )
 }
 
-type RideResultCardProps = Readonly<{ ride: Ride; isSelected: boolean; onSelect: (id: string) => void }>
+type RideResultCardProps = Readonly<{ ride: SearchRide; isSelected: boolean; onSelect: (id: string) => void }>
 
 function RideResultCard({ ride, isSelected, onSelect }: RideResultCardProps) {
   const cardRef = useRef<HTMLDivElement>(null)
@@ -100,7 +99,12 @@ function RideResultCard({ ride, isSelected, onSelect }: RideResultCardProps) {
             <span className="text-xs text-muted-foreground">total, split among riders</span>
           </div>
         </div>
-        <RouteLine from={ride.originLabel} to={ride.destLabel} />
+        <div className="flex flex-col gap-1.5">
+          <RouteLine from={ride.originLabel} to={ride.destLabel} />
+          <p className="text-xs text-muted-foreground">
+            {ride.pickupDistanceKm} km from your start · {ride.dropDistanceKm} km from your end
+          </p>
+        </div>
       </CardContent>
 
       <CardFooter className="flex-wrap justify-between gap-3 border-t-0 bg-transparent">
