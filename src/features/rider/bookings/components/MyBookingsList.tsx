@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Ban, Car, Phone, Ticket } from 'lucide-react'
 import { BookingStatusBadge } from '@/components/badges'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { DepartureTime, InfoTile, RouteLine } from '@/components/page'
+import { DepartureTime, InfoTile } from '@/components/page'
+import { FromTo, PartOfRide, RouteLine } from '@/components/route'
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -59,6 +60,7 @@ function BookingCard({ booking, now }: Readonly<{ booking: RiderBooking; now: Da
   const { ride, vehicle, driverContact } = booking
   const isOpen = booking.status === 'CONFIRMED' && ride.status === 'SCHEDULED'
   const canCancel = isOpen && isBeforeDepartureDay(ride.departureTime, now)
+  const isPartOfRide = booking.fromLabel !== ride.originLabel || booking.toLabel !== ride.destLabel
 
   let hint = RIDE_HINTS[ride.status]
   if (isOpen && !canCancel) hint = 'Departs today, so it can no longer be cancelled.'
@@ -77,10 +79,16 @@ function BookingCard({ booking, now }: Readonly<{ booking: RiderBooking; now: Da
 
       <CardContent className="flex flex-1 flex-col gap-4">
         <div className="flex items-start justify-between gap-4">
-          <RouteLine from={ride.originLabel} to={ride.destLabel} />
-          <div className="flex shrink-0 flex-col items-end">
-            <span className="text-xs text-muted-foreground">Your share</span>
-            <span className="text-2xl font-extrabold tracking-tight tabular-nums">{formatFare(booking.costShare)}</span>
+          <div className="flex min-w-0 flex-col gap-3">
+            <RouteLine from={booking.fromLabel} to={booking.toLabel} />
+            {isPartOfRide && <PartOfRide from={ride.originLabel} to={ride.destLabel} />}
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-0.5">
+            <span className="text-xs text-muted-foreground">Total</span>
+            <span className="text-2xl font-extrabold tracking-tight tabular-nums">{formatFare(booking.price)}</span>
+            <span className="text-sm font-medium tabular-nums">
+              {booking.seats} {booking.seats === 1 ? 'seat' : 'seats'} · {formatFare(booking.unitPrice)} each
+            </span>
           </div>
         </div>
 
@@ -136,8 +144,8 @@ function CancelBookingButton({ booking }: Readonly<{ booking: RiderBooking }>) {
       title="Cancel this booking?"
       description={
         <>
-          {ride.originLabel} → {ride.destLabel} on {formatDateTime(ride.departureTime)}. Your seat goes back to the
-          ride. This can&apos;t be undone.
+          <FromTo from={booking.fromLabel} to={booking.toLabel} /> on {formatDateTime(ride.departureTime)}. Your seats
+          go back to the ride. This can&apos;t be undone.
         </>
       }
       dismissLabel="Keep booking"

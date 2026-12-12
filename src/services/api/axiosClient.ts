@@ -98,7 +98,7 @@ function toApiError(error: unknown): unknown {
   const body: ErrorBody = typeof data === 'object' && data !== null ? data : {}
   // Prefer the SERVER's own words: its message, else its per-field messages, else our fallback.
   const message = body.message ?? (summarize(body.details) || fallbackMessage(status))
-  return new ApiError(status, body.error ?? 'HttpError', message)
+  return new ApiError(status, body.error ?? 'HttpError', message, body.details)
 }
 
 // { phone: ['enter a valid…', 'msg 2'], name: ['name is required'] }

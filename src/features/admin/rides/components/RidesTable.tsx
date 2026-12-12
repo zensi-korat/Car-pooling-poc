@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { RideStatusBadge } from '@/components/badges'
 import { ListTable, TwoLines } from '@/components/page'
@@ -31,7 +32,15 @@ function RideRow({ ride }: Readonly<{ ride: AdminRide }>) {
   return (
     <TableRow>
       <TableCell className="px-4">
-        <TwoLines main={ride.originLabel} sub={`→ ${ride.destLabel}`} />
+        <TwoLines
+          main={ride.originLabel}
+          sub={
+            <span className="flex items-center gap-1">
+              <ArrowRight className="size-3 shrink-0" />
+              {ride.destLabel}
+            </span>
+          }
+        />
       </TableCell>
       <TableCell className="px-4">
         <TwoLines main={ride.driver.name} sub={ride.driver.email} />

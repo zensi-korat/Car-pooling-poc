@@ -1,14 +1,8 @@
 import axios from 'axios'
 import { z } from 'zod'
 import { env } from '@/config/env'
-import {
-  locationIqErrorSchema,
-  placeSchema,
-  roadRouteSchema,
-  type Place,
-  type RoadRoute,
-  type RouteEnds,
-} from './placesSchema'
+import type { LatLng } from '@/features/shared/map/map'
+import { locationIqErrorSchema, placeSchema, roadRouteSchema, type Place, type RoadRoute } from './placesSchema'
 
 const placesSchema = z.array(placeSchema)
 
@@ -32,9 +26,9 @@ export async function searchPlaces(text: string, signal?: AbortSignal): Promise<
   }
 }
 
-// GET /v1/directions/driving/{lng,lat;lng,lat} → the road line between the two ends (longitude first).
-export async function getRoadRoute(ends: RouteEnds, signal?: AbortSignal): Promise<RoadRoute> {
-  const coordinates = `${ends.originLng},${ends.originLat};${ends.destLng},${ends.destLat}`
+// GET /v1/directions/driving/{lng,lat;lng,lat;…} → the road route through every point, in order (longitude first).
+export async function getRoadRoute(points: LatLng[], signal?: AbortSignal): Promise<RoadRoute> {
+  const coordinates = points.map(([lat, lng]) => `${lng},${lat}`).join(';')
   const { data } = await axios.get(`https://us1.locationiq.com/v1/directions/driving/${coordinates}`, {
     params: { key: env.locationIqKey, overview: 'full', geometries: 'geojson' },
     signal,

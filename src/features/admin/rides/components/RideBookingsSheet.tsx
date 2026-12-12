@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { CalendarClock, Phone, UserRound, Users } from 'lucide-react'
 import { BookingStatusBadge, RideStatusBadge } from '@/components/badges'
 import { FormAlert } from '@/components/form'
-import { InfoTile, RouteLine } from '@/components/page'
+import { InfoTile } from '@/components/page'
+import { BookedStretch, RouteLine } from '@/components/route'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -87,29 +88,32 @@ function BookingRow({ booking }: Readonly<{ booking: AdminRideBooking }>) {
   const { name, email, phone } = booking.rider
 
   return (
-    <div className={cn('flex items-center gap-3 rounded-xl border p-3', cancelled && 'bg-muted/50')}>
-      <Avatar>
-        <AvatarFallback>{initials(name)}</AvatarFallback>
-      </Avatar>
-
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={cn('truncate font-medium', cancelled && 'text-muted-foreground')}>{name}</span>
-        <span className="truncate text-xs text-muted-foreground">{email}</span>
-        <a href={`tel:${phone}`} className="flex w-fit items-center gap-1 text-xs hover:underline">
-          <Phone className="size-3" />
-          {phone}
-        </a>
-        <span className="text-xs text-muted-foreground">
-          {cancelled && booking.cancelledAt
-            ? `Cancelled ${formatDateTime(booking.cancelledAt)}`
-            : `Booked ${formatDateTime(booking.createdAt)}`}
-        </span>
+    <div className={cn('flex flex-col gap-3 rounded-xl border p-3', cancelled && 'bg-muted/50')}>
+      <div className="flex items-start gap-3">
+        <Avatar>
+          <AvatarFallback>{initials(name)}</AvatarFallback>
+        </Avatar>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className={cn('truncate font-medium', cancelled && 'text-muted-foreground')}>{name}</span>
+          <span className="truncate text-xs text-muted-foreground">{email}</span>
+          <a href={`tel:${phone}`} className="flex w-fit items-center gap-1 text-xs hover:underline">
+            <Phone className="size-3" />
+            {phone}
+          </a>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          {!cancelled && <span className="font-semibold tabular-nums">{formatFare(booking.price)}</span>}
+          <BookingStatusBadge status={booking.status} />
+        </div>
       </div>
 
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        {!cancelled && <span className="font-medium tabular-nums">{formatFare(booking.costShare)}</span>}
-        <BookingStatusBadge status={booking.status} />
-      </div>
+      <BookedStretch from={booking.fromLabel} to={booking.toLabel} seats={booking.seats} />
+
+      <span className="text-xs text-muted-foreground">
+        {cancelled && booking.cancelledAt
+          ? `Cancelled ${formatDateTime(booking.cancelledAt)}`
+          : `Booked ${formatDateTime(booking.createdAt)}`}
+      </span>
     </div>
   )
 }

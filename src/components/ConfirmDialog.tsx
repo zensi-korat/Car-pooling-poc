@@ -24,6 +24,7 @@ type ConfirmDialogProps = Readonly<{
   dismissLabel: string
   mutation: { isPending: boolean; error: Error | null; reset: () => void }
   onConfirm: (close: (message: string) => void) => void
+  children?: ReactNode // extra content under the title (the description is a <p>, so it can't hold blocks)
 }>
 
 // A plain Button confirms (not AlertDialogAction, which would close the dialog before the request ends).
@@ -36,6 +37,7 @@ export function ConfirmDialog({
   dismissLabel,
   mutation,
   onConfirm,
+  children,
 }: ConfirmDialogProps) {
   const [open, setOpen] = useState(false)
 
@@ -66,6 +68,8 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+
+        {children}
 
         {mutation.error && <FormAlert>{mutation.error.message}</FormAlert>}
 

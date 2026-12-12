@@ -2,12 +2,13 @@ import { divIcon } from 'leaflet'
 import { useMemo } from 'react'
 import { Marker } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
-import { FitBounds, MapView, RoutePath } from '@/features/shared/map/components/MapView'
-import { straightLine, type LatLng } from '@/features/shared/map/map'
+import { FitBounds, MapView, PlaceDot, RoutePath } from '@/features/shared/map/components/MapView'
+import type { LatLng } from '@/features/shared/map/map'
 import { useRoadRoute } from '@/features/shared/places/hooks/useRoadRoute'
-import type { Ride } from '@/features/shared/rides/api/rideSchema'
 import { formatFare } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import type { SearchRide } from '../api/ridesSchema'
+import { routePoints } from '../rides'
 
 const BUBBLE_CLASSES =
   'absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-2.5 py-1 font-sans text-sm font-semibold tabular-nums shadow-md'
@@ -28,19 +29,24 @@ function clusterIcon(cluster: Readonly<{ getChildCount: () => number }>) {
   return bubbleIcon(`${cluster.getChildCount()} rides`)
 }
 
-type RidesMapProps = Readonly<{ rides: Ride[]; selectedRide: Ride | undefined; onSelect: (id: string) => void }>
+type RidesMapProps = Readonly<{
+  rides: SearchRide[]
+  selectedRide: SearchRide | undefined
+  onSelect: (id: string) => void
+}>
 
 export function RidesMap({ rides, selectedRide, onSelect }: RidesMapProps) {
-  const roadRoute = useRoadRoute(selectedRide)
+  const route = useMemo(() => selectedRide && routePoints(selectedRide), [selectedRide])
+  const roadRoute = useRoadRoute(route)
 
-  // A picked ride: fit its route. Otherwise: fit every ride's start.
+  // A picked ride: fit its route. Otherwise: fit every ride's pickup stop.
   const points = useMemo(
     (): LatLng[] =>
-      selectedRide
-        ? (roadRoute.data ?? straightLine(selectedRide))
-        : rides.map((ride) => [ride.originLat, ride.originLng]),
-    [rides, selectedRide, roadRoute.data],
+      route ? (roadRoute.data?.line ?? route) : rides.map((ride) => [ride.fromStop.lat, ride.fromStop.lng]),
+    [rides, route, roadRoute.data],
   )
+  // Every stop but the last (RoutePath marks it) and the pickup (the price bubble marks it).
+  const stopDots = (selectedRide?.stops ?? []).slice(0, -1).filter((stop) => stop.id !== selectedRide?.fromStop.id)
 
   return (
     <MapView className="h-96 lg:sticky lg:top-6 lg:h-[calc(100svh-3rem)]">
@@ -53,10 +59,18 @@ export function RidesMap({ rides, selectedRide, onSelect }: RidesMapProps) {
       </MarkerClusterGroup>
 
       {/* Outside the cluster group, so the selected ride never hides inside a "3 rides" bubble. */}
-      {selectedRide && (
+      {selectedRide && route && (
         <>
           <RideMarker ride={selectedRide} isSelected onSelect={onSelect} />
-          <RoutePath ends={selectedRide} road={roadRoute.data} endLabel={selectedRide.destLabel} />
+          <RoutePath points={route} road={roadRoute.data?.line} endLabel={selectedRide.destLabel} />
+          {stopDots.map((stop) => (
+            <PlaceDot
+              key={stop.id}
+              position={[stop.lat, stop.lng]}
+              label={stop.label}
+              kind={stop.position === 0 ? 'start' : 'stop'}
+            />
+          ))}
         </>
       )}
 
@@ -65,15 +79,16 @@ export function RidesMap({ rides, selectedRide, onSelect }: RidesMapProps) {
   )
 }
 
-type RideMarkerProps = Readonly<{ ride: Ride; isSelected: boolean; onSelect: (id: string) => void }>
+type RideMarkerProps = Readonly<{ ride: SearchRide; isSelected: boolean; onSelect: (id: string) => void }>
 
+// Sits on the rider's pickup stop and shows the per-seat price of their stretch.
 function RideMarker({ ride, isSelected, onSelect }: RideMarkerProps) {
   return (
     <Marker
-      position={[ride.originLat, ride.originLng]}
-      icon={bubbleIcon(formatFare(ride.estimatedCost), isSelected)}
+      position={[ride.fromStop.lat, ride.fromStop.lng]}
+      icon={bubbleIcon(formatFare(ride.unitPrice), isSelected)}
       zIndexOffset={isSelected ? 1000 : 0}
-      title={`${ride.originLabel} → ${ride.destLabel}`}
+      title={`${ride.fromStop.label} → ${ride.toStop.label}`}
       eventHandlers={{ click: () => onSelect(ride.id) }}
     />
   )

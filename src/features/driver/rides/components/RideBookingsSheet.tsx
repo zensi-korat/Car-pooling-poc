@@ -3,6 +3,7 @@ import { Ban, Phone, Users } from 'lucide-react'
 import { BookingStatusBadge } from '@/components/badges'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FormAlert } from '@/components/form'
+import { BookedStretch, FromTo } from '@/components/route'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -22,7 +23,6 @@ type RideBookingsSheetProps = Readonly<{ ride: Ride; canCancelBookings: boolean 
 export function RideBookingsSheet({ ride, canCancelBookings }: RideBookingsSheetProps) {
   const [open, setOpen] = useState(false)
   const { data, isError, error } = useRideBookings(ride.id, open)
-  const booked = ride.totalSeats - ride.seatsAvailable
 
   let content: ReactNode
   if (isError) {
@@ -60,15 +60,14 @@ export function RideBookingsSheet({ ride, canCancelBookings }: RideBookingsSheet
         <Button variant="outline" size="sm">
           <Users data-icon="inline-start" />
           Riders
-          <span className="text-muted-foreground tabular-nums">{booked}</span>
         </Button>
       </SheetTrigger>
 
-      <SheetContent>
+      <SheetContent className="data-[side=right]:sm:max-w-lg">
         <SheetHeader>
           <SheetTitle>Riders</SheetTitle>
           <SheetDescription>
-            {ride.originLabel} → {ride.destLabel} · {formatDateTime(ride.departureTime)}
+            <FromTo from={ride.originLabel} to={ride.destLabel} /> · {formatDateTime(ride.departureTime)}
           </SheetDescription>
         </SheetHeader>
         <div className="flex flex-col gap-2 overflow-y-auto px-4 pb-4">{content}</div>
@@ -82,29 +81,34 @@ function BookingRow({ booking, canCancel }: Readonly<{ booking: RideBooking; can
   const phone = booking.riderContact?.phone
 
   return (
-    <div className={cn('flex items-center gap-3 rounded-xl border p-3', cancelled && 'bg-muted/50')}>
-      <Avatar>
-        <AvatarFallback>{initials(booking.riderName)}</AvatarFallback>
-      </Avatar>
+    <div className={cn('flex flex-col gap-3 rounded-xl border p-3', cancelled && 'bg-muted/50')}>
+      <div className="flex items-start gap-3">
+        <Avatar>
+          <AvatarFallback>{initials(booking.riderName)}</AvatarFallback>
+        </Avatar>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className={cn('truncate font-medium', cancelled && 'text-muted-foreground')}>{booking.riderName}</span>
+          {phone && (
+            <a href={`tel:${phone}`} className="flex w-fit items-center gap-1 text-xs hover:underline">
+              <Phone className="size-3" />
+              {phone}
+            </a>
+          )}
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          {!cancelled && <span className="font-semibold tabular-nums">{formatFare(booking.price)}</span>}
+          <BookingStatusBadge status={booking.status} />
+        </div>
+      </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={cn('truncate font-medium', cancelled && 'text-muted-foreground')}>{booking.riderName}</span>
-        {phone && (
-          <a href={`tel:${phone}`} className="flex w-fit items-center gap-1 text-xs hover:underline">
-            <Phone className="size-3" />
-            {phone}
-          </a>
-        )}
+      <BookedStretch from={booking.fromLabel} to={booking.toLabel} seats={booking.seats} />
+
+      <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">
           {cancelled && booking.cancelledAt
             ? `Cancelled ${formatDateTime(booking.cancelledAt)}`
             : `Booked ${formatDateTime(booking.createdAt)}`}
         </span>
-      </div>
-
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        {!cancelled && <span className="font-medium tabular-nums">{formatFare(booking.costShare)}</span>}
-        <BookingStatusBadge status={booking.status} />
         {canCancel && <CancelRideBookingButton booking={booking} />}
       </div>
     </div>
@@ -120,7 +124,7 @@ function CancelRideBookingButton({ booking }: Readonly<{ booking: RideBooking }>
       variant="destructive"
       label="Cancel booking"
       title={`Cancel ${booking.riderName}'s booking?`}
-      description="Their seat goes back to the ride and the other riders' shares are recalculated. The ride itself stays on. This can't be undone."
+      description="Their seats go back to the ride. The ride itself stays on. This can't be undone."
       dismissLabel="Keep booking"
       mutation={cancel}
       onConfirm={(close) => cancel.mutate(booking.id, { onSuccess: () => close('Booking cancelled') })}

@@ -1,23 +1,38 @@
-import { revalidateLogic, useForm } from '@tanstack/react-form'
-import { CarFront, Loader2, Route } from 'lucide-react'
+import { revalidateLogic, useForm, useSelector } from '@tanstack/react-form'
+import { ArrowDownUp, ArrowRight, CarFront, Loader2, Plus, Route, X } from 'lucide-react'
+import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { DateTimePicker } from '@/components/DateTimePicker'
 import { FormAlert, LabeledField } from '@/components/form'
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { FieldGroup } from '@/components/ui/field'
+import { FieldDescription, FieldError, FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ROUTES } from '@/constants/routes'
+import { formatFare, formatKm } from '@/lib/format'
+import { ApiError } from '@/services/api'
+import { kmBetween, type LatLng } from '@/features/shared/map/map'
 import { PlaceInput } from '@/features/shared/places/components/PlaceInput'
+import { useRoadRoute } from '@/features/shared/places/hooks/useRoadRoute'
 import type { Ride } from '@/features/shared/rides/api/rideSchema'
 import type { Vehicle } from '@/features/shared/vehicles/api/vehicleSchema'
 import { rideFormSchema, type RideFormValues } from '../api/ridesSchema'
 import { useCreateRide } from '../hooks/useCreateRide'
 import { useUpdateRide } from '../hooks/useUpdateRide'
-import { toRideBody, toRideFormValues } from '../rides'
+import {
+  fareRange,
+  inDrivingOrder,
+  priceErrorsByPair,
+  pricePairs,
+  pricesWithoutStop,
+  toRideBody,
+  toRideFormValues,
+} from '../rides'
 import { RoutePreviewMap } from './RoutePreviewMap'
 
 const EMPTY_RIDE: RideFormValues = {
@@ -26,6 +41,8 @@ const EMPTY_RIDE: RideFormValues = {
   departureTime: '',
   estimatedCost: '',
   vehicleId: '',
+  stopovers: [],
+  prices: {},
 }
 
 // No ride → "Post" (empty form, POST). A ride → "Edit" (filled form, PATCH).
@@ -55,6 +72,51 @@ export function RideForm({ vehicles, ride }: RideFormProps) {
   })
 
   const isSaving = save.isPending
+  const origin = useSelector(form.store, (state) => state.values.origin)
+  const destination = useSelector(form.store, (state) => state.values.destination)
+  const stopovers = useSelector(form.store, (state) => state.values.stopovers)
+  const prices = useSelector(form.store, (state) => state.values.prices)
+  const stopLabels = [
+    origin?.label ?? 'Start',
+    ...stopovers.map((stop, index) => stop?.label ?? `Stop ${index + 1}`),
+    destination?.label ?? 'End',
+  ]
+  const pairs = pricePairs(stopLabels.length)
+  const places = [origin, ...stopovers, destination]
+
+  function allowedFare(from: number, to: number): string | undefined {
+    const start = places[from]
+    const end = places[to]
+    if (!start || !end) return undefined
+    const { min, max } = fareRange(start, end)
+    return `Allowed ${formatFare(String(min))}–${formatFare(String(max))}`
+  }
+
+  const stops = useMemo(() => stopovers.filter((stop) => stop !== null), [stopovers])
+  const route = useMemo(
+    (): LatLng[] | undefined =>
+      origin && destination
+        ? [
+            [origin.lat, origin.lng],
+            ...stops.map((stop): LatLng => [stop.lat, stop.lng]),
+            [destination.lat, destination.lng],
+          ]
+        : undefined,
+    [origin, stops, destination],
+  )
+  const road = useRoadRoute(route)
+  // The legs match the price pairs only once every stop row has a place.
+  const legsKm = road.data && stops.length === stopovers.length ? road.data.legsKm : undefined
+  const reordered = origin ? inDrivingOrder(origin, stopovers, prices) : undefined
+
+  // A price the server rejected shows its message under its own box, until the driver changes that price.
+  const sentPrices = (ride ? updateRide.variables?.body : createRide.variables)?.prices ?? []
+  const serverPriceErrors =
+    save.error instanceof ApiError ? priceErrorsByPair(save.error.details.prices ?? [], stopLabels) : {}
+  function priceError(key: string): string | undefined {
+    const sent = sentPrices.find((price) => `${price.fromPosition}-${price.toPosition}` === key)
+    return sent && Number(sent.price) === Number(prices[key]) ? serverPriceErrors[key] : undefined
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -69,9 +131,11 @@ export function RideForm({ vehicles, ride }: RideFormProps) {
         >
           <CardContent>
             <FieldGroup>
-              {save.isError && <FormAlert>{save.error.message}</FormAlert>}
+              {save.isError && Object.keys(serverPriceErrors).length === 0 && (
+                <FormAlert>{save.error.message}</FormAlert>
+              )}
 
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="flex flex-col gap-5">
                 <form.Field name="origin">
                   {(field) => (
                     <LabeledField name={field.name} label="From" errors={field.state.meta.errors}>
@@ -100,6 +164,91 @@ export function RideForm({ vehicles, ride }: RideFormProps) {
                   )}
                 </form.Field>
 
+                {/* Adding or removing a stop moves every later stop's position, so the old prices no longer fit. */}
+                <form.Field name="stopovers" mode="array">
+                  {(stopsField) => (
+                    <>
+                      {stopsField.state.value.map((_, index) => (
+                        <form.Field key={index} name={`stopovers[${index}]`}>
+                          {(field) => (
+                            <LabeledField
+                              name={field.name}
+                              label={`Stop ${index + 1}`}
+                              errors={field.state.meta.errors}
+                            >
+                              <div className="flex gap-2">
+                                <div className="min-w-0 flex-1">
+                                  <PlaceInput
+                                    id={field.name}
+                                    value={field.state.value}
+                                    onChange={field.handleChange}
+                                    placeholder="Where do you stop on the way?"
+                                    aria-invalid={!field.state.meta.isValid}
+                                  />
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Remove stop ${index + 1}`}
+                                  disabled={isSaving}
+                                  onClick={() => {
+                                    stopsField.removeValue(index)
+                                    form.setFieldValue('prices', (current) => pricesWithoutStop(current, index + 1))
+                                  }}
+                                >
+                                  <X />
+                                </Button>
+                              </div>
+                            </LabeledField>
+                          )}
+                        </form.Field>
+                      ))}
+                      {stopsField.state.value.length < 3 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="w-fit"
+                          disabled={isSaving}
+                          onClick={() => {
+                            stopsField.pushValue(null)
+                            form.setFieldValue('prices', {})
+                          }}
+                        >
+                          <Plus data-icon="inline-start" />
+                          Add stop
+                        </Button>
+                      )}
+                      {reordered && (
+                        <Alert>
+                          <ArrowDownUp />
+                          <AlertTitle>These stops look out of order</AlertTitle>
+                          <AlertDescription>
+                            Going by distance from {origin?.label}, you reach{' '}
+                            {reordered.stopovers.map((stop) => stop.label).join(', then ')}.
+                          </AlertDescription>
+                          <AlertAction>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                form.setFieldValue('stopovers', reordered.stopovers)
+                                form.setFieldValue('prices', reordered.prices)
+                              }}
+                            >
+                              Put in driving order
+                            </Button>
+                          </AlertAction>
+                        </Alert>
+                      )}
+                    </>
+                  )}
+                </form.Field>
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
                 <form.Field name="departureTime">
                   {(field) => (
                     <LabeledField name={field.name} label="Departure" errors={field.state.meta.errors}>
@@ -115,28 +264,92 @@ export function RideForm({ vehicles, ride }: RideFormProps) {
                   )}
                 </form.Field>
 
-                <form.Field name="estimatedCost">
+                {stopovers.length === 0 && (
+                  <form.Field name="estimatedCost">
+                    {(field) => (
+                      <LabeledField
+                        name={field.name}
+                        label="Fare per seat (₹)"
+                        description={['What each rider pays for the whole trip.', allowedFare(0, 1)]
+                          .filter(Boolean)
+                          .join(' ')}
+                        errors={field.state.meta.errors}
+                      >
+                        <Input
+                          id={field.name}
+                          inputMode="decimal"
+                          placeholder="1200"
+                          value={field.state.value}
+                          onChange={(event) => field.handleChange(event.target.value)}
+                          onBlur={field.handleBlur}
+                          disabled={isSaving}
+                          aria-invalid={!field.state.meta.isValid}
+                        />
+                      </LabeledField>
+                    )}
+                  </form.Field>
+                )}
+              </div>
+
+              {stopovers.length > 0 && (
+                <form.Field name="prices">
                   {(field) => (
-                    <LabeledField
-                      name={field.name}
-                      label="Total fare (₹)"
-                      description="Split among the confirmed riders."
-                      errors={field.state.meta.errors}
-                    >
-                      <Input
-                        id={field.name}
-                        inputMode="decimal"
-                        placeholder="1200"
-                        value={field.state.value}
-                        onChange={(event) => field.handleChange(event.target.value)}
-                        onBlur={field.handleBlur}
-                        disabled={isSaving}
-                        aria-invalid={!field.state.meta.isValid}
-                      />
-                    </LabeledField>
+                    <FieldSet data-invalid={!field.state.meta.isValid}>
+                      <FieldLegend>Fares per seat (₹)</FieldLegend>
+                      <FieldDescription>
+                        What a rider pays from one stop to another, with the road km between them. Adding a stop clears
+                        these.
+                      </FieldDescription>
+                      <div className="flex flex-col gap-4">
+                        {stopLabels.slice(0, -1).map((fromLabel, from) => (
+                          <div key={from} className="flex flex-col gap-2">
+                            <span className="text-sm font-medium">From {fromLabel}</span>
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                              {pairs
+                                .filter((pair) => pair.from === from)
+                                .map(({ to, key }) => (
+                                  <div key={key} className="flex min-w-0 flex-col gap-1">
+                                    <Label
+                                      htmlFor={`prices-${key}`}
+                                      className="min-w-0 gap-1 text-xs text-muted-foreground"
+                                    >
+                                      <ArrowRight className="size-3 shrink-0" />
+                                      <span className="truncate">
+                                        {stopLabels[to]}
+                                        {legsKm && ` · ${formatKm(kmBetween(legsKm, from, to))}`}
+                                      </span>
+                                    </Label>
+                                    <Input
+                                      id={`prices-${key}`}
+                                      inputMode="decimal"
+                                      placeholder="350"
+                                      value={field.state.value[key] ?? ''}
+                                      onChange={(event) =>
+                                        field.handleChange((prices) => ({ ...prices, [key]: event.target.value }))
+                                      }
+                                      onBlur={field.handleBlur}
+                                      disabled={isSaving}
+                                      aria-invalid={
+                                        (!field.state.meta.isValid && !field.state.value[key]?.trim()) ||
+                                        priceError(key) !== undefined
+                                      }
+                                    />
+                                    {priceError(key) ? (
+                                      <FieldError>{priceError(key)}</FieldError>
+                                    ) : (
+                                      <FieldDescription className="text-xs">{allowedFare(from, to)}</FieldDescription>
+                                    )}
+                                  </div>
+                                ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <FieldError errors={field.state.meta.errors.slice(0, 1)} />
+                    </FieldSet>
                   )}
                 </form.Field>
-              </div>
+              )}
 
               <form.Field name="vehicleId">
                 {(field) => (
@@ -178,15 +391,7 @@ export function RideForm({ vehicles, ride }: RideFormProps) {
         </form>
       </Card>
 
-      {/* One value per selector: Subscribe compares with ===, so a new [origin, destination] array */}
-      {/* would count as a change on every keystroke. */}
-      <form.Subscribe selector={(state) => state.values.origin}>
-        {(origin) => (
-          <form.Subscribe selector={(state) => state.values.destination}>
-            {(destination) => <RoutePreviewMap origin={origin} destination={destination} />}
-          </form.Subscribe>
-        )}
-      </form.Subscribe>
+      <RoutePreviewMap origin={origin} stops={stops} destination={destination} route={route} road={road.data} />
     </div>
   )
 }

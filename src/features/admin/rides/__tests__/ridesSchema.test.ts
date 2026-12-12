@@ -26,7 +26,11 @@ const realRide = {
 const booking = {
   id: 'b1',
   status: 'CANCELLED',
-  costShare: '250',
+  seats: 2,
+  unitPrice: '250',
+  price: '500',
+  fromLabel: 'Ahmedabad',
+  toLabel: 'Surat',
   createdAt: '2026-11-10T04:30:00.000Z', // 10 Nov, 10:00 am IST
   cancelledAt: '2026-11-11T04:30:00.000Z', // 11 Nov, 10:00 am IST
   rider: { id: 'r1', name: 'Asha Rider', email: 'asha@example.com', phone: '9876543210' },

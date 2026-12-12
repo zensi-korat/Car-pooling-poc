@@ -2,6 +2,7 @@ import { IndianRupee, Route, ShieldCheck, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { AppHeader } from '@/components/AppHeader'
 import { env } from '@/config/env'
+import { FromTo } from '@/components/route'
 
 const FEATURES: { title: string; description: string; Icon: LucideIcon }[] = [
   { title: 'Rides on your route', description: 'See who is heading your way, right on the map.', Icon: Route },
@@ -92,7 +93,9 @@ function RoutePreview() {
       </div>
 
       <div className="flex items-center justify-between gap-4 text-sm">
-        <span className="truncate font-medium">Ahmedabad → Gandhinagar</span>
+        <span className="truncate font-medium">
+          <FromTo from="Ahmedabad" to="Gandhinagar" />
+        </span>
         <span className="shrink-0 text-muted-foreground">3 seats left</span>
       </div>
     </div>

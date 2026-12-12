@@ -21,15 +21,25 @@ export type Place = z.infer<typeof placeSchema>
 
 export const locationIqErrorSchema = z.object({ error: z.string() })
 
-// GET /v1/directions/driving → the best route's road line. GeoJSON points arrive as [lng, lat]; Leaflet wants [lat, lng].
+const distanceSchema = z.number() // metres
+
+// GET /v1/directions/driving → the best route's road line and its distance, in total and per leg (one leg
+// between each pair of points sent). GeoJSON points arrive as [lng, lat]; Leaflet wants [lat, lng].
 export const roadRouteSchema = z
   .object({
     routes: z
-      .array(z.object({ geometry: z.object({ coordinates: z.array(z.tuple([z.number(), z.number()])) }) }))
+      .array(
+        z.object({
+          geometry: z.object({ coordinates: z.array(z.tuple([z.number(), z.number()])) }),
+          distance: distanceSchema,
+          legs: z.array(z.object({ distance: distanceSchema })),
+        }),
+      )
       .min(1),
   })
-  .transform(({ routes }) => routes[0].geometry.coordinates.map(([lng, lat]): [number, number] => [lat, lng]))
+  .transform(({ routes: [route] }) => ({
+    line: route.geometry.coordinates.map(([lng, lat]): [number, number] => [lat, lng]),
+    km: route.distance / 1000,
+    legsKm: route.legs.map((leg) => leg.distance / 1000),
+  }))
 export type RoadRoute = z.infer<typeof roadRouteSchema>
-
-// The two ends of a route. A Ride fits this shape, so a ride can be passed as it is.
-export type RouteEnds = { originLat: number; originLng: number; destLat: number; destLng: number }

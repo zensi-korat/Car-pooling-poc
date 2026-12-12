@@ -48,7 +48,8 @@ src/
   pages/
     admin/                 Admin*Page.tsx
     driver/  rider/        one folder per role; public/auth pages stay in pages/
-  components/              shared UI: page.tsx (PageHeader, ListTable, TwoLines…), badges.tsx, form.tsx, DateRangeFilter
+  components/              shared UI: page.tsx (PageHeader, ListTable, TwoLines…), route.tsx (RouteLine, BookedStretch),
+                           badges.tsx, form.tsx, DateRangeFilter
   components/ui/           shadcn components (generated: don't hand-edit unless needed)
   hooks/                   shared hooks: useListParams, useDebouncedValue…
   lib/                     shared helpers: filters, dates, pagination, text, queryClient

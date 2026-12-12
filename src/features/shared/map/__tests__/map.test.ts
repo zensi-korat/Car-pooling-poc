@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { straightLine } from '../map'
+import { kmBetween } from '../map'
 
-describe('straightLine', () => {
-  it('goes from the start to the end, latitude first', () => {
-    expect(straightLine({ originLat: 23.02, originLng: 72.6, destLat: 23.22, destLng: 72.65 })).toEqual([
-      [23.02, 72.6],
-      [23.22, 72.65],
-    ])
+// Ahmedabad → Vadodara → Surat → Mumbai, LocationIQ's real leg distances.
+const legsKm = [115.6, 148.1, 276.6]
+
+describe('kmBetween', () => {
+  it('adds only the legs between the two stops', () => {
+    expect(kmBetween(legsKm, 1, 2)).toBeCloseTo(148.1)
+    expect(kmBetween(legsKm, 1, 3)).toBeCloseTo(424.7)
+  })
+
+  it('is the whole route from the first stop to the last', () => {
+    expect(kmBetween(legsKm, 0, 3)).toBeCloseTo(540.3)
   })
 })

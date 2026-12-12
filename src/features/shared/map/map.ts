@@ -1,11 +1,7 @@
-import type { RouteEnds } from '@/features/shared/places/api/placesSchema'
-
 // A point in Leaflet's order: [latitude, longitude].
 export type LatLng = [number, number]
 
-export function straightLine(ends: RouteEnds): LatLng[] {
-  return [
-    [ends.originLat, ends.originLng],
-    [ends.destLat, ends.destLng],
-  ]
+// The road km between two stops of a route. Leg i runs from stop i to stop i + 1, so it's the legs in between.
+export function kmBetween(legsKm: number[], from: number, to: number): number {
+  return legsKm.slice(from, to).reduce((sum, km) => sum + km, 0)
 }

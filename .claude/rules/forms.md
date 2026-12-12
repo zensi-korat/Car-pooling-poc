@@ -15,6 +15,7 @@ paths:
   Passwords use `PasswordInput`.
 - Validators only check: clean values (trim) in the schema and send `xSchema.parse(value)` from `onSubmit`.
 - The form schema lives in the module's `api/<module>Schema.ts`, next to the response schemas.
-- Read form state outside a field with `<form.Subscribe selector={…}>`; refill a form with `form.reset(values)`.
+- Read form state outside a field with `<form.Subscribe selector={…}>` in JSX, or `useSelector(form.store, (state) => …)`
+  in the component body (one value per selector). `useStore` is deprecated. Refill a form with `form.reset(values)`.
 - `<form noValidate onSubmit={(e) => { e.preventDefault(); void form.handleSubmit() }}>`.
 - Submit button while saving: `Loader2` spinner + `disabled`. Server errors: `FormAlert` with `getErrorMessage`.

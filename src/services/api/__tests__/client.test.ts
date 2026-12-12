@@ -111,6 +111,7 @@ describe('api()', () => {
       status: 400,
       code: 'ValidationError',
       message: 'Name: name is required. Phone: enter a valid 10-digit Indian mobile number',
+      details: { name: ['name is required'] },
     })
   })
 

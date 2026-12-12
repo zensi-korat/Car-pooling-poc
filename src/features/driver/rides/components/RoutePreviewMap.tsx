@@ -2,28 +2,25 @@ import { MapPinned } from 'lucide-react'
 import { useMemo } from 'react'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { FitBounds, MapView, PlaceDot, RoutePath } from '@/features/shared/map/components/MapView'
-import { straightLine, type LatLng } from '@/features/shared/map/map'
-import type { Place } from '@/features/shared/places/api/placesSchema'
-import { useRoadRoute } from '@/features/shared/places/hooks/useRoadRoute'
+import { kmBetween, type LatLng } from '@/features/shared/map/map'
+import type { Place, RoadRoute } from '@/features/shared/places/api/placesSchema'
+import { formatKm } from '@/lib/format'
 
-type RoutePreviewMapProps = Readonly<{ origin: Place | null; destination: Place | null }>
+type RoutePreviewMapProps = Readonly<{
+  origin: Place | null
+  stops: Place[] // the stopovers picked so far
+  destination: Place | null
+  route: LatLng[] | undefined // every place in driving order, once both ends are chosen
+  road: RoadRoute | undefined
+}>
 
-export function RoutePreviewMap({ origin, destination }: RoutePreviewMapProps) {
-  const ends = useMemo(
-    () =>
-      origin && destination
-        ? { originLat: origin.lat, originLng: origin.lng, destLat: destination.lat, destLng: destination.lng }
-        : undefined,
-    [origin, destination],
-  )
-  const road = useRoadRoute(ends)
-
+export function RoutePreviewMap({ origin, stops, destination, route, road }: RoutePreviewMapProps) {
   // Both places: fit the route. One place: zoom to it.
   const points = useMemo((): LatLng[] => {
-    if (ends) return road.data ?? straightLine(ends)
+    if (route) return road?.line ?? route
     const place = origin ?? destination
     return place ? [[place.lat, place.lng]] : []
-  }, [ends, road.data, origin, destination])
+  }, [route, road, origin, destination])
 
   if (!origin && !destination) {
     return (
@@ -41,14 +38,27 @@ export function RoutePreviewMap({ origin, destination }: RoutePreviewMapProps) {
 
   return (
     <MapView className="min-h-80">
-      {origin && <PlaceDot position={[origin.lat, origin.lng]} label={origin.label} isStart />}
+      {origin && <PlaceDot position={[origin.lat, origin.lng]} label={origin.label} kind="start" />}
+      {stops.map((stop, index) => (
+        <PlaceDot
+          key={index}
+          position={[stop.lat, stop.lng]}
+          label={withKm(stop.label, road && kmBetween(road.legsKm, 0, index + 1))}
+          kind="stop"
+        />
+      ))}
       {destination &&
-        (ends ? (
-          <RoutePath ends={ends} road={road.data} endLabel={destination.label} />
+        (route ? (
+          <RoutePath points={route} road={road?.line} endLabel={withKm(destination.label, road?.km)} />
         ) : (
           <PlaceDot position={[destination.lat, destination.lng]} label={destination.label} />
         ))}
       <FitBounds points={points} />
     </MapView>
   )
+}
+
+// "Surat · 264 km": how far each stop is from the start, by road.
+function withKm(label: string, km: number | undefined): string {
+  return km === undefined ? label : `${label} · ${formatKm(km)}`
 }
