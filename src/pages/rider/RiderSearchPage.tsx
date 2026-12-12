@@ -17,7 +17,12 @@ export function RiderSearchPage() {
   const results = isError ? (
     <FormAlert>{error.message}</FormAlert>
   ) : (
-    <SearchResults rides={isPlaceholderData ? undefined : data} selectedId={selectedId} onSelect={toggleSelected} />
+    <SearchResults
+      rides={isPlaceholderData ? undefined : data}
+      seats={params?.seats ?? 1}
+      selectedId={selectedId}
+      onSelect={toggleSelected}
+    />
   )
 
   return (

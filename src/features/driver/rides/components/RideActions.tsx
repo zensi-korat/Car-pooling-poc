@@ -1,5 +1,6 @@
 import { Ban, CircleCheck } from 'lucide-react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { FromTo } from '@/components/route'
 import type { Ride } from '@/features/shared/rides/api/rideSchema'
 import { formatDateTime } from '@/lib/format'
 import { useCancelRide } from '../hooks/useCancelRide'
@@ -17,7 +18,7 @@ export function CancelRideButton({ ride }: Readonly<{ ride: Ride }>) {
       title="Cancel this ride?"
       description={
         <>
-          {ride.originLabel} → {ride.destLabel} on {formatDateTime(ride.departureTime)}.{' '}
+          <FromTo from={ride.originLabel} to={ride.destLabel} /> on {formatDateTime(ride.departureTime)}.{' '}
           {booked > 0 && `The ${booked} confirmed ${booked === 1 ? 'booking' : 'bookings'} will be cancelled too. `}
           This can&apos;t be undone.
         </>
@@ -40,7 +41,8 @@ export function CompleteRideButton({ ride }: Readonly<{ ride: Ride }>) {
       title="Mark this ride as completed?"
       description={
         <>
-          {ride.originLabel} → {ride.destLabel}. The ride is closed for good: no more bookings or cancellations.
+          <FromTo from={ride.originLabel} to={ride.destLabel} />. The ride is closed for good: no more bookings or
+          cancellations.
         </>
       }
       dismissLabel="Not yet"

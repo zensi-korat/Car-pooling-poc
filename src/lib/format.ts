@@ -39,6 +39,11 @@ export function formatDay(iso: string): string {
   return dayFormat.format(new Date(iso))
 }
 
+// Road km from LocationIQ (540.28) → "540 km"
+export function formatKm(km: number): string {
+  return `${Math.round(km).toLocaleString('en-IN')} km`
+}
+
 // The server sends money as text ("1200.00") → "₹1,200"
 export function formatFare(amount: string): string {
   return fareFormat.format(Number(amount))

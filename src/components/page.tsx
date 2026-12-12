@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDay, formatTime } from '@/lib/format'
 import { PAGE_SIZES } from '@/lib/pagination'
+import { cn } from '@/lib/utils'
 
 type PageHeaderProps = Readonly<{
   title: string
@@ -213,36 +214,14 @@ export function DepartureTime({ iso }: Readonly<{ iso: string }>) {
   )
 }
 
-// Two dots joined by a line: hollow = start, filled = destination.
-export function RouteLine({ from, to }: Readonly<{ from: string; to: string }>) {
-  return (
-    <div className="flex min-w-0 gap-3">
-      <div className="flex flex-col items-center py-1.5">
-        <span className="size-2.5 rounded-full border-2 border-primary" />
-        <span className="my-1 w-px flex-1 bg-border" />
-        <span className="size-2.5 rounded-full bg-primary" />
-      </div>
-      <div className="flex min-w-0 flex-col gap-3">
-        <div className="flex min-w-0 flex-col">
-          <span className="text-xs text-muted-foreground">From</span>
-          <span className="truncate text-base font-medium">{from}</span>
-        </div>
-        <div className="flex min-w-0 flex-col">
-          <span className="text-xs text-muted-foreground">To</span>
-          <span className="truncate text-base font-medium">{to}</span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export function InfoTile({
   Icon,
   label,
+  className,
   children,
-}: Readonly<{ Icon: LucideIcon; label: string; children: ReactNode }>) {
+}: Readonly<{ Icon: LucideIcon; label: string; className?: string; children: ReactNode }>) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-muted p-3">
+    <div className={cn('flex min-w-0 flex-col gap-1 rounded-xl bg-muted p-3', className)}>
       <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Icon className="size-3.5" />
         {label}

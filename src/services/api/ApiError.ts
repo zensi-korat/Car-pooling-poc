@@ -12,12 +12,14 @@ export type ErrorBody = { error?: string; message?: string; details?: Record<str
 export class ApiError extends Error {
   readonly status: number // HTTP status; 0 = the request never reached the server
   readonly code: string // the backend's "error" field, e.g. "PhoneNotVerifiedError"
+  readonly details: Record<string, string[]> // the per-field messages, so a form can show each under its field
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, details: Record<string, string[]> = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.details = details
   }
 }
 

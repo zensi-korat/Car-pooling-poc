@@ -1,10 +1,9 @@
 import { useEffect, type ReactNode } from 'react'
 import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import { env } from '@/config/env'
-import type { RouteEnds } from '@/features/shared/places/api/placesSchema'
 import { cn } from '@/lib/utils'
 import { selectResolvedTheme, useThemeStore } from '@/stores/themeStore'
-import { straightLine, type LatLng } from '../map'
+import type { LatLng } from '../map'
 
 const INDIA_CENTER: LatLng = [22.5, 78.9]
 const TILE_URLS: Record<'light' | 'dark', string> = {
@@ -15,8 +14,11 @@ const ATTRIBUTION =
   '&copy; <a href="https://locationiq.com">LocationIQ</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 const ROAD_STYLE = { className: 'stroke-primary', weight: 4 }
 const STRAIGHT_STYLE = { className: 'stroke-primary', weight: 3, dashArray: '6 8' }
-const START_STYLE = { className: 'fill-background stroke-primary', fillOpacity: 1, weight: 3 }
-const END_STYLE = { className: 'fill-primary stroke-background', fillOpacity: 1, weight: 2 }
+const DOT_STYLES = {
+  start: { radius: 7, className: 'fill-background stroke-primary', fillOpacity: 1, weight: 3 },
+  stop: { radius: 5, className: 'fill-background stroke-primary', fillOpacity: 1, weight: 2 },
+  end: { radius: 7, className: 'fill-primary stroke-background', fillOpacity: 1, weight: 2 },
+}
 
 type MapViewProps = Readonly<{ className?: string; children: ReactNode }>
 
@@ -45,28 +47,29 @@ export function FitBounds({ points }: Readonly<{ points: LatLng[] }>) {
   return null
 }
 
-type RoutePathProps = Readonly<{ ends: RouteEnds; road: LatLng[] | undefined; endLabel: string }>
+type RoutePathProps = Readonly<{ points: LatLng[]; road: LatLng[] | undefined; endLabel: string }>
 
-// The road once LocationIQ answers; a dashed straight line until then (or if it fails).
-export function RoutePath({ ends, road, endLabel }: RoutePathProps) {
+// The road once LocationIQ answers; dashed straight lines between the points until then (or if it fails).
+export function RoutePath({ points, road, endLabel }: RoutePathProps) {
   return (
     <>
       {/* New key = a fresh line: Leaflet's setStyle merges styles, so the old dashes would stay on the road. */}
       <Polyline
         key={road ? 'road' : 'straight'}
-        positions={road ?? straightLine(ends)}
+        positions={road ?? points}
         pathOptions={road ? ROAD_STYLE : STRAIGHT_STYLE}
       />
-      <PlaceDot position={[ends.destLat, ends.destLng]} label={endLabel} />
+      <PlaceDot position={points[points.length - 1]} label={endLabel} />
     </>
   )
 }
 
-type PlaceDotProps = Readonly<{ position: LatLng; label: string; isStart?: boolean }>
+type PlaceDotProps = Readonly<{ position: LatLng; label: string; kind?: keyof typeof DOT_STYLES }>
 
-export function PlaceDot({ position, label, isStart = false }: PlaceDotProps) {
+export function PlaceDot({ position, label, kind = 'end' }: PlaceDotProps) {
+  const { radius, ...style } = DOT_STYLES[kind]
   return (
-    <CircleMarker center={position} radius={7} pathOptions={isStart ? START_STYLE : END_STYLE}>
+    <CircleMarker center={position} radius={radius} pathOptions={style}>
       <Tooltip permanent direction="top" offset={[0, -8]}>
         {label}
       </Tooltip>

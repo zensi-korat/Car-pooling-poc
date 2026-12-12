@@ -1,18 +1,27 @@
 import { useState } from 'react'
-import { Ban, Car, CircleCheck, Pencil, Route, Users, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Ban, Car, CircleCheck, IndianRupee, Pencil, Route, Users, type LucideIcon } from 'lucide-react'
 import { generatePath, Link } from 'react-router'
 import { RideStatusBadge } from '@/components/badges'
-import { DepartureTime, InfoTile, RouteLine } from '@/components/page'
+import { DepartureTime, InfoTile } from '@/components/page'
+import { RouteLine } from '@/components/route'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ROUTES } from '@/constants/routes'
 import type { Ride, RideStatus } from '@/features/shared/rides/api/rideSchema'
 import { formatFare } from '@/lib/format'
-import { getRideActions, ridesForTab } from '../rides'
+import { fareRows, getRideActions, ridesForTab, type FareRow } from '../rides'
 import { CancelRideButton, CompleteRideButton } from './RideActions'
 import { RideBookingsSheet } from './RideBookingsSheet'
 
@@ -117,7 +126,10 @@ function RideCards({ rides, tab, now }: Readonly<{ rides: Ride[] | undefined; ta
 
 function RideCard({ ride, now }: Readonly<{ ride: Ride; now: Date }>) {
   const { canEdit, canCancel, canComplete } = getRideActions(ride, now)
-  const booked = ride.totalSeats - ride.seatsAvailable
+  // Seats taken on the busiest leg: riders on stretches that don't overlap share a seat.
+  const taken = ride.totalSeats - ride.seatsAvailable
+  const via = ride.stops?.slice(1, -1).map((stop) => stop.label) ?? []
+  const fares = via.length > 0 ? fareRows(ride) : []
 
   let hint: string | undefined
   if (canComplete) hint = 'Departed. Mark it completed once the trip is over.'
@@ -137,9 +149,9 @@ function RideCard({ ride, now }: Readonly<{ ride: Ride; now: Date }>) {
 
       <CardContent className="flex flex-1 flex-col gap-4">
         <div className="flex items-start justify-between gap-4">
-          <RouteLine from={ride.originLabel} to={ride.destLabel} />
+          <RouteLine from={ride.originLabel} to={ride.destLabel} via={via} />
           <div className="flex shrink-0 flex-col items-end">
-            <span className="text-xs text-muted-foreground">Total fare</span>
+            <span className="text-xs text-muted-foreground">Full trip · per seat</span>
             <span className="text-2xl font-extrabold tracking-tight tabular-nums">
               {formatFare(ride.estimatedCost)}
             </span>
@@ -163,18 +175,17 @@ function RideCard({ ride, now }: Readonly<{ ride: Ride; now: Date }>) {
           </InfoTile>
 
           <InfoTile Icon={Users} label="Seats">
-            <span className="flex items-baseline justify-between gap-2">
-              <span className="font-medium">
-                {booked} of {ride.totalSeats} booked
-              </span>
-              <span className="text-xs text-muted-foreground">{ride.seatsAvailable} left</span>
+            <span className="font-medium">
+              {ride.seatsAvailable} of {ride.totalSeats} free
             </span>
-            <Progress value={(booked / ride.totalSeats) * 100} aria-label="Seats booked" className="mt-1.5" />
+            {via.length > 0 && <span className="text-xs text-muted-foreground">on the busiest leg</span>}
+            <Progress value={(taken / ride.totalSeats) * 100} aria-label="Seats taken" className="mt-1.5" />
           </InfoTile>
         </div>
       </CardContent>
 
       <CardFooter className="flex-wrap justify-end gap-2 border-t-0 bg-transparent">
+        {fares.length > 0 && <FaresPopover fares={fares} />}
         <RideBookingsSheet ride={ride} canCancelBookings={canCancel} />
         {canEdit && (
           <Button variant="outline" size="sm" asChild>
@@ -188,5 +199,36 @@ function RideCard({ ride, now }: Readonly<{ ride: Ride; now: Date }>) {
         {canCancel && <CancelRideButton ride={ride} />}
       </CardFooter>
     </Card>
+  )
+}
+
+function FaresPopover({ fares }: Readonly<{ fares: FareRow[] }>) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm">
+          <IndianRupee data-icon="inline-start" />
+          Fares
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80">
+        <PopoverHeader>
+          <PopoverTitle>Fares per seat</PopoverTitle>
+          <PopoverDescription>What a rider pays between any two stops.</PopoverDescription>
+        </PopoverHeader>
+        <ul className="flex flex-col gap-1.5">
+          {fares.map((fare) => (
+            <li key={`${fare.from}-${fare.to}`} className="flex items-baseline justify-between gap-3">
+              <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                {fare.from}
+                <ArrowRight className="size-3.5 text-muted-foreground" />
+                {fare.to}
+              </span>
+              <span className="shrink-0 font-medium tabular-nums">{formatFare(fare.price)}</span>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
   )
 }
