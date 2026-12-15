@@ -24,6 +24,7 @@ Auth theory refresher: `~/JS-concepts/api-data-integration/src/auth/AUTH.md`.
 | 15 | Admin: list users (TanStack Query, pagination, filters): see [LEARN-admin-users.md](LEARN-admin-users.md) | ✅ |
 | 16 | Driver: My Vehicles + role-based access (RBAC): see [LEARN-driver-vehicles.md](LEARN-driver-vehicles.md) | ✅ |
 | 17 | Admin: who booked each ride (`bookedCount`, a side panel, value vs type): see [LEARN-admin-ride-bookings.md](LEARN-admin-ride-bookings.md) | ✅ |
+| 18 | Admin: one ride in full (`GET /api/admin/rides/{id}`, `.extend`, `enabled` while open): see [LEARN-admin-ride-detail.md](LEARN-admin-ride-detail.md) | ✅ |
 
 Later: React Hook Form + Zod, MSW mock backend for tests, the other admin lists (rides, audit logs, vehicles), then the car-pooling features (rides, bookings…). TanStack Query was added in step 15.
 
