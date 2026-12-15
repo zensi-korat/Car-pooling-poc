@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adminRideBookingSchema, adminRideSchema } from '../api/ridesSchema'
+import { adminRideBookingSchema, adminRideDetailSchema, adminRideSchema } from '../api/ridesSchema'
 
 // One ride from a real GET /api/admin/rides response (an old ride: its vehicle snapshot is null).
 const realRide = {
@@ -59,5 +59,37 @@ describe('adminRideBookingSchema', () => {
 
   it('a confirmed booking → cancelledAt can be null', () => {
     expect(adminRideBookingSchema.safeParse({ ...booking, status: 'CONFIRMED', cancelledAt: null }).success).toBe(true)
+  })
+})
+
+// GET /api/admin/rides/{id}, shaped like Swagger: the ride above with one stop at Vadodara and one booking.
+const { bookedCount: _count, ...rideColumns } = realRide
+const detail = {
+  ...rideColumns,
+  driver: { ...realRide.driver, phone: '9123456780' },
+  bookedSeats: 2,
+  legs: [
+    { fromPosition: 0, toPosition: 1, fromLabel: 'Ahmedabad', toLabel: 'Vadodara', seatsBooked: 2, seatsFree: 1 },
+    { fromPosition: 1, toPosition: 2, fromLabel: 'Vadodara', toLabel: 'Surat', seatsBooked: 2, seatsFree: 1 },
+  ],
+  bookings: [{ ...booking, status: 'CONFIRMED', cancelledAt: null, fromPosition: 0, toPosition: 2 }],
+  auditLog: [{ id: 'a1', action: 'CREATED' }],
+}
+
+describe('adminRideDetailSchema', () => {
+  it('a detail response → keeps the driver’s phone, the legs and the bookings', () => {
+    const ride = adminRideDetailSchema.parse(detail)
+    expect(ride.driver.phone).toBe('9123456780')
+    expect(ride.legs.map((leg) => leg.toLabel)).toEqual(['Vadodara', 'Surat'])
+    expect(ride.bookings[0].rider.name).toBe('Asha Rider')
+  })
+
+  it('fields the drawer does not use (auditLog) → dropped, not an error', () => {
+    expect(adminRideDetailSchema.parse(detail)).not.toHaveProperty('auditLog')
+  })
+
+  it('a driver without a phone → fails', () => {
+    const noPhone = { ...detail, driver: realRide.driver }
+    expect(adminRideDetailSchema.safeParse(noPhone).success).toBe(false)
   })
 })

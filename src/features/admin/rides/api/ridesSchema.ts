@@ -28,3 +28,22 @@ export const adminRideBookingSchema = bookingSchema.extend({
   cancelledAt: z.string().nullable(),
 })
 export type AdminRideBooking = z.infer<typeof adminRideBookingSchema>
+
+// One leg of the route (a stop to the next one) and its seats. From Swagger; check a real response.
+export const rideLegSchema = z.object({
+  fromLabel: z.string(),
+  toLabel: z.string(),
+  seatsBooked: z.number(),
+  seatsFree: z.number(),
+})
+export type RideLeg = z.infer<typeof rideLegSchema>
+
+// GET /api/admin/rides/{id}: the ride with its driver's phone, seats per leg and every booking.
+// It also sends stops, prices and auditLog; the drawer doesn't show them yet, so they're left out.
+export const adminRideDetailSchema = rideSchema.extend({
+  driver: z.object({ id: z.string(), name: z.string(), email: z.string(), phone: z.string() }),
+  bookedSeats: z.number(), // seats held by CONFIRMED bookings
+  legs: z.array(rideLegSchema), // in driving order
+  bookings: z.array(adminRideBookingSchema), // confirmed and cancelled, oldest first
+})
+export type AdminRideDetail = z.infer<typeof adminRideDetailSchema>
