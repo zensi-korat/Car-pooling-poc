@@ -19,6 +19,12 @@ export const QUERY_KEYS = {
     bookings: ['rider', 'bookings'],
     searchRides: (params: unknown) => ['rider', 'rides', 'search', params],
   },
+  // Not per role: every logged-in user has their own notifications.
+  notifications: {
+    all: ['notifications'],
+    list: (params: unknown) => ['notifications', 'list', params],
+    unreadCount: ['notifications', 'unread-count'],
+  },
   vehicleDocument: (vehicleId: string, type: string) => ['vehicles', vehicleId, 'documents', type],
   places: (query: string) => ['places', query],
   roadRoute: (ends: unknown) => ['road-route', ends],
