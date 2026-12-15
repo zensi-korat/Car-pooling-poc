@@ -53,6 +53,7 @@ import { ROUTES } from '@/constants/routes'
 import type { Role } from '@/features/auth/api/authSchema'
 import { useCurrentUser } from '@/features/auth/authStore'
 import { useLogout } from '@/features/auth/hooks/useLogout'
+import { NotificationsBell } from '@/features/shared/notifications/components/NotificationsBell'
 import { initials } from '@/lib/text'
 import { selectResolvedTheme, useThemeStore } from '@/stores/themeStore'
 
@@ -80,8 +81,9 @@ export function DashboardLayout() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset className="min-w-0">
-        <header className="flex h-14 shrink-0 items-center gap-2 px-4">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
           <SidebarTrigger />
+          <NotificationsBell />
         </header>
         <div className="flex-1">
           {/* A crashing page shows PageError; the sidebar keeps working. Opening another page clears it. */}
