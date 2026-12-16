@@ -63,6 +63,11 @@ src/
 `zustand-practice/`, `zustand-chat/` and `redux-chat/` (repo root) are separate learning sandboxes (each has its own package.json;
 run `npm run dev` inside it). They are not part of the app: never import from them.
 
+`web/` is the **Next.js 16 marketing site** (public, pre-login pages; its own package.json, run commands inside it).
+Plan and notes: `web/LEARN-nextjs.md`. Log in / Sign up link to this Vite app. Same style rules as above (shadcn,
+Tailwind tokens, Prettier, oxlint); before writing Next.js code, check `web/node_modules/next/dist/docs/` since
+APIs changed in v16. Run `npm run check` inside `web/` before saying a step is done. Never import between `web/` and `src/`.
+
 Every module has the same inside:
 
 ```
