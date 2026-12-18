@@ -4,10 +4,7 @@ import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-
-import { cn } from '@/lib/utils'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 gsap.registerPlugin(useGSAP, ScrollTrigger)
 
@@ -114,25 +111,76 @@ export function GrowOnScroll({ children, className }: MotionProps) {
   )
 }
 
-// Transparent over the home page's dark hero; light with a border once scrolled, and on every other page.
-export function ScrollHeader({ children }: Readonly<{ children: ReactNode }>) {
-  const pathname = usePathname()
-  const [scrolled, setScrolled] = useState(false)
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-  const overHero = pathname === '/' && !scrolled
+const RUPEES = new Intl.NumberFormat('en-IN')
+
+// Counts up from 0 when it scrolls into view. The HTML already holds the final number, for search engines and no-JS.
+export function CountUp({ value, className }: Readonly<{ value: number; className?: string }>) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useGSAP(
+    () => {
+      gsap.matchMedia().add(MOTION_OK, () => {
+        const element = ref.current
+        if (!element) return
+        const counter = { value: 0 }
+        element.textContent = '0'
+        gsap.to(counter, {
+          value,
+          duration: 1.6,
+          ease: 'power2.out',
+          onUpdate: () => {
+            element.textContent = RUPEES.format(Math.round(counter.value))
+          },
+          scrollTrigger: { trigger: element, start: 'top 85%' },
+        })
+        return () => {
+          element.textContent = RUPEES.format(value)
+        }
+      })
+    },
+    { scope: ref },
+  )
   return (
-    <header
-      className={cn(
-        'sticky top-0 z-20 h-14 border-b transition-colors duration-300',
-        overHero ? 'border-transparent text-background' : 'bg-background/80 text-foreground backdrop-blur',
-      )}
-    >
+    <span ref={ref} className={className}>
+      {RUPEES.format(value)}
+    </span>
+  )
+}
+
+// For a list of [data-step] items: lights each [data-step-dot] and fills each [data-step-line] as its step passes
+// 60% of the screen height.
+export function StepProgress({ children, className }: MotionProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  useGSAP(
+    () => {
+      gsap.matchMedia().add(MOTION_OK, () => {
+        ref.current?.querySelectorAll('[data-step]').forEach((step) => {
+          const dot = step.querySelector('[data-step-dot]')
+          const line = step.querySelector('[data-step-line]')
+          ScrollTrigger.create({
+            trigger: step,
+            start: 'top 60%',
+            onEnter: () => dot?.setAttribute('data-active', ''),
+            onLeaveBack: () => dot?.removeAttribute('data-active'),
+          })
+          if (line) {
+            gsap.fromTo(
+              line,
+              { scaleY: 0 },
+              {
+                scaleY: 1,
+                ease: 'none',
+                scrollTrigger: { trigger: step, start: 'top 60%', end: 'bottom 60%', scrub: true },
+              },
+            )
+          }
+        })
+      })
+    },
+    { scope: ref },
+  )
+  return (
+    <div ref={ref} className={className}>
       {children}
-    </header>
+    </div>
   )
 }
