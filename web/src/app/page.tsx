@@ -1,12 +1,25 @@
-import { CallToAction, Features, Hero, HowItWorks, RouteRibbon } from '@/components/sections'
+import { CallToAction } from '@/components/CallToAction'
+import { Hero } from '@/features/home/components/Hero'
+import { HowItWorks } from '@/features/home/components/HowItWorks'
+import { TwoWays } from '@/features/home/components/TwoWays'
+import { WhyPool } from '@/features/home/components/WhyPool'
+import { RouteRibbon } from '@/features/popular-routes/components/RouteRibbon'
+import { RideSearchForm } from '@/features/ride-search/components/RideSearchForm'
+import { StatsStrip } from '@/features/stats/components/StatsStrip'
+import { Testimonials } from '@/features/testimonials/components/Testimonials'
 
 export default function HomePage() {
   return (
     <main className="flex flex-1 flex-col">
-      <Hero />
+      <Hero>
+        <RideSearchForm />
+      </Hero>
       <RouteRibbon />
+      <StatsStrip />
       <HowItWorks />
-      <Features />
+      <WhyPool />
+      <TwoWays />
+      <Testimonials />
       <CallToAction />
     </main>
   )

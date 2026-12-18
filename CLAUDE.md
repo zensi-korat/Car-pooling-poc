@@ -67,6 +67,10 @@ run `npm run dev` inside it). They are not part of the app: never import from th
 Plan and notes: `web/LEARN-nextjs.md`. Log in / Sign up link to this Vite app. Same style rules as above (shadcn,
 Tailwind tokens, Prettier, oxlint); before writing Next.js code, check `web/node_modules/next/dist/docs/` since
 APIs changed in v16. Run `npm run check` inside `web/` before saying a step is done. Never import between `web/` and `src/`.
+`web/src` follows the same module layout as the app (`features/<module>/api|components`, `<module>.ts`, `__tests__/`,
+`constants/routes.ts`, PascalCase component files); content pages fetch with `await` in Server Components, not TanStack Query.
+Forms that send data use a Server Action (`features/<module>/actions.ts`, `'use server'`) + `useActionState`; URL-driven
+search uses `next/form` + `searchParams` read inside `<Suspense>`. Backend hand-off: `web/BACKEND-public-endpoints.md`.
 
 Every module has the same inside:
 
